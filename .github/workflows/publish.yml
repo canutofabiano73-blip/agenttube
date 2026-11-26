@@ -1,0 +1,31 @@
+name: Publicar
+on:
+  workflow_dispatch:
+    inputs:
+      plan:
+        description: "Caminho do plano diário, ex.: plans/2026-11-27.json"
+        required: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Enviar ao YouTube
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python scripts/publish.py "${{ inputs.plan }}"
+      - name: Registrar o plano atualizado
+        run: |
+          git config user.name "agenttube-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add plans/
+          git diff --cached --quiet || git commit -m "Atualiza plano publicado"
+          git push
